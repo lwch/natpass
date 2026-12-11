@@ -65,11 +65,13 @@ func (conn *Conn) connect() error {
 			}
 			cfg := new(tls.Config)
 			cfg.InsecureSkipVerify = true
-			dial = tls.Client(rawConn, cfg)
-			err = dial.(*tls.Conn).Handshake()
-			if err != nil {
+			tlsConn := tls.Client(rawConn, cfg)
+			if err := tlsConn.Handshake(); err != nil {
 				rawConn.Close()
+				logging.Error("TLS handshake: %v", err)
+				return err
 			}
+			dial = tlsConn
 		} else {
 			dial, err = tls.Dial("tcp", conn.cfg.Server, nil)
 		}
